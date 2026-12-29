@@ -1,0 +1,209 @@
+{
+  "format_version": 1.0,
+  "selector": {
+    "pool_size": 64,
+    "heads": 8,
+    "top_p": 0.95,
+    "batch_size": 32,
+    "updates": 2000,
+    "checkpoint_interval": 200,
+    "grpo": {
+      "group_size": 8,
+      "max_items": 4,
+      "temperature": 1.0,
+      "clip_epsilon": 0.2,
+      "clip_upper": 0.28,
+      "advantage_epsilon": 1e-06,
+      "kl_coef": 0.04,
+      "learning_rate": 0.0001,
+      "updates_per_rollout": 1,
+      "filter_constant_success": true,
+      "sv_grpo": {
+        "tau": 1.5,
+        "ema_rate": 0.2,
+        "difficulty_epsilon": 1.0,
+        "gamma": 1.5,
+        "base_weights": {
+          "task": 1.0,
+          "diversity": 1.0,
+          "self_verification": 1.0
+        }
+      }
+    },
+    "epsilon_div": 0.1,
+    "encoder": true,
+    "sequential": true,
+    "success_gate": true,
+    "aggregation": "component",
+    "retrieval": "hnsw",
+    "shuffle_order": false
+  },
+  "agent": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "max_tokens": 10000,
+    "episode_max_tokens": 200,
+    "episode_max_rounds": 30
+  },
+  "benchmarks": {
+    "AIME-24": {
+      "metric": "avg@64",
+      "draws": 64,
+      "grader": "integer"
+    },
+    "AIME-25": {
+      "metric": "avg@64",
+      "draws": 64,
+      "grader": "integer"
+    },
+    "MMLU-Pro": {
+      "metric": "avg@64",
+      "draws": 64,
+      "grader": "choice"
+    },
+    "ZebraLogic": {
+      "metric": "avg@64",
+      "draws": 64,
+      "grader": "grid"
+    },
+    "ALFWorld": {
+      "metric": "SR",
+      "draws": 1,
+      "grader": "environment"
+    },
+    "BREAK": {
+      "metric": "SARI",
+      "draws": 1,
+      "grader": "qdmr"
+    },
+    "LiveCodeBench": {
+      "metric": "pass@1",
+      "draws": 1,
+      "grader": "sandbox"
+    }
+  },
+  "variants": {
+    "full": {},
+    "shuffled_order": {
+      "shuffle_order": true
+    },
+    "without_retrieval": {
+      "retrieval": "full"
+    },
+    "independent_scores": {
+      "sequential": false
+    },
+    "without_encoder": {
+      "encoder": false
+    },
+    "without_self_verification": {
+      "grpo.sv_grpo.base_weights.self_verification": 0.0
+    },
+    "without_diversity": {
+      "grpo.sv_grpo.base_weights.diversity": 0.0
+    },
+    "without_success_gate": {
+      "success_gate": false
+    },
+    "scalarize_first": {
+      "aggregation": "scalar"
+    },
+    "fixed_weights": {
+      "grpo.sv_grpo.gamma": 0.0
+    },
+    "without_ema": {
+      "grpo.sv_grpo.ema_rate": 1.0
+    },
+    "task_only": {
+      "grpo.sv_grpo.base_weights.diversity": 0.0,
+      "grpo.sv_grpo.base_weights.self_verification": 0.0,
+      "grpo.sv_grpo.gamma": 0
+    },
+    "gdpo": {
+      "aggregation": "gdpo",
+      "grpo.sv_grpo.gamma": 0.0
+    },
+    "pool_16": {
+      "pool_size": 16
+    },
+    "pool_32": {
+      "pool_size": 32
+    },
+    "pool_64": {
+      "pool_size": 64
+    },
+    "pool_256": {
+      "pool_size": 256
+    },
+    "select_2": {
+      "grpo.max_items": 2
+    },
+    "select_4": {
+      "grpo.max_items": 4
+    },
+    "select_8": {
+      "grpo.max_items": 8
+    },
+    "select_16": {
+      "grpo.max_items": 16
+    }
+  },
+  "study": {
+    "backbone_labels": [
+      "Qwen3-32B-Instruct",
+      "Phi-4-reasoning (14B)",
+      "Mistral-Nemo (12B)"
+    ],
+    "embedding_models": [
+      "BGE-base-en",
+      "BGE-large-en",
+      "all-mpnet-base-v2",
+      "Contriever",
+      "GTE-base",
+      "GTE-large"
+    ],
+    "default_embedder": "BGE-base-en",
+    "algorithm": "SV-GRPO",
+    "optimizer": "AdamW",
+    "architecture": {
+      "encoder_layers": 1,
+      "decoder_layers": 1,
+      "attention_heads": 8,
+      "activation": "GELU",
+      "hidden_size": "dimension of the frozen embeddings",
+      "output": "ordered pool positions"
+    },
+    "cosine_retrieval": true,
+    "checkpoint_selection": "mean validation success",
+    "table_3_and_4_runs": 5,
+    "split_rules": {
+      "ALFWorld_and_BREAK": [
+        "20% bank",
+        "75% train",
+        "5% validation",
+        "independent test"
+      ],
+      "ZebraLogic": "Hold out independent puzzles from the training, validation and memory bank subsets.",
+      "Mixture-of-Thoughts": {
+        "bank": 5000,
+        "train": 4750,
+        "validation": 250
+      },
+      "OpenCodeReasoning": {
+        "bank": 5000,
+        "train": 4750,
+        "validation": 250
+      }
+    },
+    "reported_infrastructure": {
+      "hardware": "8 NVIDIA A800 GPUs with 80 GB each, 7 for the agent and 1 for the selector",
+      "software": [
+        "Open-R1",
+        "Transformers",
+        "vLLM",
+        "TRL",
+        "Faiss"
+      ]
+    }
+  }
+}
